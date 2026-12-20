@@ -59,9 +59,11 @@ mod imp {
             .name("orphan-guard".to_owned())
             .spawn(move || {
                 // SAFETY: `getppid` takes no arguments and cannot fail.
-                watch_until_reparented(original_parent, || unsafe { libc::getppid() }, || {
-                    thread::sleep(POLL_INTERVAL)
-                });
+                watch_until_reparented(
+                    original_parent,
+                    || unsafe { libc::getppid() },
+                    || thread::sleep(POLL_INTERVAL),
+                );
                 std::process::exit(ORPHANED_EXIT_CODE);
             });
     }

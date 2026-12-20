@@ -1059,7 +1059,9 @@ dependencies = [
  "anyhow",
  "clap",
  "env_logger",
+ "libc",
  "rbx_merge",
+ "windows-sys",
 ]
 
 [[package]]

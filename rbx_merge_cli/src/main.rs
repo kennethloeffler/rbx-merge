@@ -12,6 +12,7 @@ use rbx_merge::{
     TextconvOptions, merge_files, textconv_to,
 };
 
+mod orphan;
 mod setup;
 
 #[derive(Debug, Clone, Copy, ValueEnum)]
@@ -146,6 +147,23 @@ fn main() -> ExitCode {
 
 fn run() -> Result<ExitCode> {
     let cli = Cli::parse();
+
+    // Git drives these four as diff/merge drivers and can die (user cancels, the
+    // pager quits, a GUI client kills its `git`) while we are still decoding —
+    // before we have produced any output through which we would notice the
+    // closed pipe. Guard them so an orphaned process stops instead of burning
+    // CPU on a textconv or merge no one will read. install/doctor/uninstall
+    // finish quickly and only touch config, so they are left unguarded.
+    if matches!(
+        cli.command,
+        Command::Textconv { .. }
+            | Command::Merge { .. }
+            | Command::Resolve { .. }
+            | Command::Diff { .. }
+    ) {
+        orphan::guard_against_orphaning();
+    }
+
     match cli.command {
         Command::Textconv {
             path,
